@@ -1,0 +1,3 @@
+Fotos der Mitspieler, quadratisch, Dateiname = Vorname klein:
+ben.jpg timo.jpg carl.jpg vincent.jpg nikolas.jpg julian.jpg sebastian.jpg
+(.jpeg, .png und .webp gehen auch)

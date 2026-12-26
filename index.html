@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Wichtelroulette</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500;1,6..96,700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: ein Roulettetisch von oben. Das Rad ist der einzige laute Gegenstand, alles andere ist Messingschrift auf Filz. */
+  --baize: #0e2c22;
+  --baize-deep: #06160f;
+  --brass: #c9a45c;
+  --brass-hi: #f1dfa6;
+  --ivory: #efe6d2;
+  --oxblood: #7d1620;
+  --jet: #141416;
+  --font-display: "Bodoni Moda", "Didot", "Bodoni MT", "Times New Roman", serif;
+  --font-label: "Jost", "Futura", "Century Gothic", "Trebuchet MS", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; margin: 0; }
+body {
+  background: radial-gradient(110% 80% at 50% 34%, #174235 0%, var(--baize) 48%, var(--baize-deep) 100%);
+  background-color: var(--baize);
+  color: var(--ivory);
+  font-family: var(--font-label);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+body::before { /* Filz */
+  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .5; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .8 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+main {
+  position: relative;
+  width: min(100%, 460px); margin: 0 auto;
+  padding: 26px 20px 34px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 16px;
+}
+header { text-align: center; }
+.eyebrow {
+  margin: 0; font: 500 11px/1 var(--font-label); letter-spacing: .34em; text-transform: uppercase; color: var(--brass);
+  display: flex; align-items: center; gap: 12px;
+}
+.eyebrow::before, .eyebrow::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(201,164,92,.7)); }
+.eyebrow::after { transform: scaleX(-1); }
+h1 {
+  margin: 10px 0 0;
+  font: 500 clamp(38px, 11.5vw, 50px)/1 var(--font-display); letter-spacing: -.01em; color: var(--ivory);
+}
+h1 em { font-style: italic; font-weight: 700; color: var(--brass-hi); }
+.limits {
+  margin: 0; padding: 9px 0;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid rgba(201,164,92,.55); border-bottom: 1px solid rgba(201,164,92,.55);
+}
+.limits div { text-align: center; padding: 0 6px; min-width: 0; }
+.limits div + div { border-left: 1px solid rgba(201,164,92,.3); }
+.limits dt { font: 500 9.5px/1.2 var(--font-label); letter-spacing: .24em; text-transform: uppercase; color: var(--brass); }
+.limits dd { margin: 5px 0 0; font: 500 19px/1.1 var(--font-display); color: var(--ivory); font-variant-numeric: lining-nums; overflow-wrap: anywhere; }
+.wheelwrap { position: relative; width: min(100%, 400px); margin: 4px auto 0; aspect-ratio: 1 / 1.045; }
+#wheel { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.call {
+  margin: 0; text-align: center; min-height: 1.3em;
+  font: italic 500 21px/1.3 var(--font-display); color: var(--brass-hi);
+}
+section { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.spin {
+  appearance: none; cursor: pointer; width: min(100%, 300px);
+  padding: 15px 22px 14px;
+  font: 600 14px/1 var(--font-label); letter-spacing: .3em; text-transform: uppercase;
+  color: #1d1406;
+  background: linear-gradient(180deg, #f3e2ad 0%, #d0aa5f 46%, #a98036 100%);
+  border: 1px solid #f6e9bd; border-radius: 2px;
+  box-shadow: 0 1px 0 #6d4f1c, 0 10px 22px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.55);
+  transition: transform .12s ease, filter .2s ease;
+}
+.spin:hover { filter: brightness(1.07); }
+.spin:active { transform: translateY(1px); }
+.spin:disabled { filter: saturate(.3) brightness(.7); cursor: default; }
+.quiet {
+  appearance: none; background: none; border: 0; cursor: pointer; padding: 8px 6px;
+  font: 500 10.5px/1 var(--font-label); letter-spacing: .22em; text-transform: uppercase;
+  color: rgba(239,230,210,.7); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(201,164,92,.6);
+}
+.quiet:hover { color: var(--brass-hi); }
+:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 3px; }
+form { width: 100%; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+form label { font: 500 10.5px/1 var(--font-label); letter-spacing: .24em; text-transform: uppercase; color: var(--brass); text-align: center; }
+.entry { display: flex; gap: 8px; flex-wrap: wrap; }
+input[type=text] {
+  flex: 1 1 180px; min-width: 0; padding: 13px 12px;
+  font: 500 16px/1 var(--font-label); letter-spacing: .04em; color: var(--ivory);
+  background: rgba(0,0,0,.28); border: 1px solid rgba(201,164,92,.7); border-radius: 2px;
+}
+.entry .spin { width: auto; flex: 0 0 auto; padding: 14px 18px 13px; }
+.err { margin: 0; min-height: 1.4em; text-align: center; font: 400 13.5px/1.4 var(--font-label); color: #ff9d8f; }
+.hint { margin: 0; max-width: 36ch; text-align: center; font: 400 13.5px/1.5 var(--font-label); color: rgba(239,230,210,.68); }
+
+/* Ergebnis: ein Jeton, der sich umdreht und das Foto zeigt */
+#result { flex-direction: row; justify-content: center; gap: 18px; flex-wrap: wrap; }
+.chip { width: 132px; height: 132px; flex: 0 0 auto; perspective: 700px; filter: drop-shadow(0 12px 14px rgba(0,0,0,.5)); }
+.chip-in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 1.7s cubic-bezier(.17,.75,.2,1); }
+.chip.flip .chip-in { transform: rotateY(900deg); }
+.face { position: absolute; inset: 0; border-radius: 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.front {
+  background:
+    radial-gradient(circle, var(--oxblood) 0 54%, transparent 54.5%),
+    radial-gradient(circle, transparent 0 57%, var(--brass) 57.5% 59%, transparent 59.5%),
+    repeating-conic-gradient(var(--ivory) 0 15deg, #5d0f18 15deg 45deg);
+  display: grid; place-items: center;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.4), inset 0 3px 5px rgba(255,255,255,.25), inset 0 -5px 8px rgba(0,0,0,.4);
+}
+.front span { font: italic 700 46px/1 var(--font-display); color: var(--brass-hi); }
+.back { transform: rotateY(180deg); background: var(--ivory); display: grid; place-items: center; border: 4px solid var(--brass); box-shadow: inset 0 0 0 2px #6d4f1c, inset 0 0 18px rgba(0,0,0,.45); }
+.back img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.back span { font: italic 700 64px/1 var(--font-display); color: var(--oxblood); }
+.who { display: flex; flex-direction: column; gap: 6px; min-width: 0; text-align: left; opacity: 0; transform: translateY(8px); transition: opacity .6s ease .9s, transform .6s ease .9s; }
+.who.on { opacity: 1; transform: none; }
+.who small { font: 500 10.5px/1 var(--font-label); letter-spacing: .26em; text-transform: uppercase; color: var(--brass); }
+.who strong { font: italic 700 clamp(40px, 12vw, 52px)/1 var(--font-display); color: var(--ivory); overflow-wrap: anywhere; }
+.who span { font: 400 14px/1.45 var(--font-label); color: rgba(239,230,210,.8); }
+.tools { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .chip-in, .who { transition-duration: .01s; transition-delay: 0s; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow"><span id="players">Wichteln</span></p>
+    <h1>Wichtel<em>roulette</em></h1>
+  </header>
+  <dl class="limits">
+    <div><dt>Am Tisch</dt><dd id="player">–</dd></div>
+    <div><dt>Tischlimit</dt><dd>20&nbsp;€</dd></div>
+    <div><dt>Bescherung</dt><dd>30.12.</dd></div>
+  </dl>
+
+  <div class="wheelwrap"><canvas id="wheel" role="img" aria-label="Glücksrad mit den Namen der anderen Mitspieler"></canvas></div>
+  <p class="call" id="call" aria-live="polite">Faites vos jeux.</p>
+
+  <section id="blank">
+    <form id="form" novalidate>
+      <label for="code">Dein persönlicher Code</label>
+      <div class="entry">
+        <input type="text" id="code" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="name-xxxxxxxxxx">
+        <button class="spin" type="submit">An den Tisch</button>
+      </div>
+      <p class="err" id="err" role="alert"></p>
+    </form>
+    <p class="hint">Der Code steht am Ende deines Links, hinter dem #. Jeder zieht genau einen Namen, niemand sich selbst.</p>
+  </section>
+
+  <section id="play" hidden>
+    <button class="spin" id="spin" type="button">Rad drehen</button>
+    <p class="hint" id="hint">Ein Dreh, ein Name. Schau kurz, dass dir keiner über die Schulter guckt.</p>
+  </section>
+
+  <section id="result" hidden>
+    <div class="chip" id="chip">
+      <div class="chip-in">
+        <div class="face front"><span>W</span></div>
+        <div class="face back"><span id="mono"></span><img id="photo" alt="" hidden></div>
+      </div>
+    </div>
+    <div class="who" id="who">
+      <small>Du beschenkst</small>
+      <strong id="name"></strong>
+      <span>Bis 20&nbsp;€, Bescherung am 30.12.<br>Behalt den Namen für dich.</span>
+    </div>
+  </section>
+
+  <div class="tools">
+    <button class="quiet" id="again" type="button" hidden>Noch einmal drehen</button>
+    <button class="quiet" id="sound" type="button" aria-pressed="true">Ton an</button>
+  </div>
+</main>
+
+<script>
+"use strict";
+const NAMES = ["Ben","Timo","Carl","Vincent","Nikolas","Julian","Sebastian"];
+/* Verschlüsselte Zuordnung. Ohne den persönlichen Code lässt sich keine davon lesen. */
+const LOTS = ["27353bf660820e220e2495524e6b5aeb5ecc97e7188013e0acffe23f2439bfadd0f96d0bba175d555279bd2e4549bd5c","0286fe6eacae335e7f2111cd4cf66a14b0f186c1eda630a125e243a18f4197992a06707f79d24dd95089b13ab38b3aac","0deb5561c9a83ee2f790d43076df78cc2215ba77fe63ef6e953dfa42e183c9bb18aa4737c490f8f6b88385f385441b7d","b5dbe54ede657290299e87e5a7a0849667eba3004f4ffbdc49c6f9bf9f39d97c1376019e51cebba651b8a43e4959cad9","687d6933573e63977d5a5b2298abbce4edc1745b70b41483b32c7046d7518772f25465447ffb64737610f869768b9618","55beeed53b5bf081103a2141c0eb7c8fb5c9477a931af07ddff04e70cc690f51de98669906881973bc9b4c573e385499","04ec824979815f61f6e11515a350aeec9852bcd4a579e03fc290de3716bf9b59248c5d5951a3a3946b03cb94a82e6f8c"];
+const PHOTO_DIR = "fotos/";
+
+/* --- Entschlüsselung: Schlüsselstrom aus dem Code (cyrb128 + sfc32), XOR --- */
+function cyrb128(str) {
+  let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
+  for (let i = 0, k; i < str.length; i++) {
+    k = str.charCodeAt(i);
+    h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
+    h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+    h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
+    h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+  }
+  h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+  h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+  h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+  h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+  h1 ^= h2 ^ h3 ^ h4; h2 ^= h1; h3 ^= h1; h4 ^= h1;
+  return [h1 >>> 0, h2 >>> 0, h3 >>> 0, h4 >>> 0];
+}
+function sfc32(a, b, c, d) {
+  return function () {
+    a |= 0; b |= 0; c |= 0; d |= 0;
+    const t = (a + b | 0) + d | 0;
+    d = d + 1 | 0; a = b ^ b >>> 9; b = c + (c << 3) | 0;
+    c = (c << 21 | c >>> 11); c = c + t | 0;
+    return t >>> 0;
+  };
+}
+function crypt(bytes, code) {
+  const next = sfc32(...cyrb128("wichtel:" + code));
+  for (let i = 0; i < 4096; i++) next();
+  return bytes.map(b => b ^ (next() & 255));
+}
+function openLot(code) {
+  for (const hex of LOTS) {
+    const bytes = hex.match(/../g).map(h => parseInt(h, 16));
+    const text = String.fromCharCode(...crypt(bytes, code));
+    if (text.startsWith("WL1|")) { const [, giver, receiver] = text.trim().split("|"); return { giver, receiver }; }
+  }
+  return null;
+}
+
+const $ = id => document.getElementById(id);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const TAU = Math.PI * 2;
+
+/* --- Ton: Klacken der Stifte am Zeiger, ein leiser Dreiklang am Ende --- */
+const audio = (() => {
+  let ac = null, on = store.get("wichtel-ton") !== "aus", lastTick = 0;
+  const btn = $("sound");
+  const paint = () => { btn.textContent = on ? "Ton an" : "Ton aus"; btn.setAttribute("aria-pressed", on); };
+  paint();
+  btn.addEventListener("click", () => { on = !on; store.set("wichtel-ton", on ? "an" : "aus"); paint(); if (on) wake(); });
+  function wake() {
+    if (!on) return;
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) { ac = null; }
+  }
+  function tick(strength) {
+    if (!on || !ac) return;
+    const t = ac.currentTime; if (t - lastTick < .024) return; lastTick = t;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(1900 + Math.random() * 300, t);
+    o.frequency.exponentialRampToValueAtTime(620, t + .03);
+    g.gain.setValueAtTime(.05 + .09 * strength, t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + .05);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .06);
+  }
+  function chime() {
+    if (!on || !ac) return;
+    [392, 493.88, 587.33, 783.99].forEach((f, i) => {
+      const t = ac.currentTime + i * .1, o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + 1.6);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.7);
+    });
+  }
+  return { wake, tick, chime };
+})();
+
+/* --- Das Rad --- */
+const wheel = (() => {
+  const cv = $("wheel"), ctx = cv.getContext("2d");
+  const bowl = document.createElement("canvas"), disc = document.createElement("canvas"), top = document.createElement("canvas");
+  let labels = [], n = 6, S = 0, d = 1, R = 0, cx = 0, cy = 0;
+  let theta = -Math.PI / 2 - .5, omega = 0, phi = 0, dphi = 0, glow = 0, glowSeg = -1;
+  let spin = null, lastT = 0, pinIdx = 0, running = false;
+  const pinsPer = 3;
+
+  const conic = (g, x, y, stops) => {
+    if (!g.createConicGradient) { const f = g.createLinearGradient(x - R, y - R, x + R, y + R); stops.forEach(([p, c]) => f.addColorStop(p, c)); return f; }
+    const c = g.createConicGradient(-Math.PI / 2, x, y); stops.forEach(([p, col]) => c.addColorStop(p, col)); return c;
+  };
+  const BRASS = [[0, "#f4e6b4"], [.08, "#c79f52"], [.2, "#8a6526"], [.3, "#d8b76e"], [.42, "#f7ecc4"], [.52, "#b98f43"], [.66, "#7c5a20"], [.78, "#cfa95c"], [.9, "#a57d35"], [1, "#f4e6b4"]];
+
+  function build() {
+    for (const c of [bowl, disc, top]) { c.width = S; c.height = S; }
+    const c0 = S / 2;
+    /* Kessel aus Holz, steht still */
+    let g = bowl.getContext("2d");
+    let rg = g.createRadialGradient(c0, c0, R * .8, c0, c0, R);
+    rg.addColorStop(0, "#1b0a06"); rg.addColorStop(.35, "#4a2114"); rg.addColorStop(.7, "#6f3520"); rg.addColorStop(.93, "#3a180e"); rg.addColorStop(1, "#1a0a05");
+    g.fillStyle = rg; g.beginPath(); g.arc(c0, c0, R, 0, TAU); g.fill();
+    g.globalCompositeOperation = "soft-light";
+    g.fillStyle = conic(g, c0, c0, [[0, "rgba(255,255,255,.5)"], [.2, "rgba(0,0,0,.4)"], [.45, "rgba(255,255,255,.35)"], [.7, "rgba(0,0,0,.5)"], [1, "rgba(255,255,255,.5)"]]);
+    g.beginPath(); g.arc(c0, c0, R, 0, TAU); g.fill();
+    g.globalCompositeOperation = "source-over";
+    g.strokeStyle = "rgba(241,223,166,.75)"; g.lineWidth = 1.2 * d;
+    g.beginPath(); g.arc(c0, c0, R - .8 * d, 0, TAU); g.stroke();
+
+    /* Drehscheibe: Felder und Namen */
+    g = disc.getContext("2d");
+    const seg = TAU / n, r1 = R * .815, r0 = R * .2;
+    g.translate(c0, c0);
+    for (let i = 0; i < n; i++) {
+      const a0 = i * seg, a1 = a0 + seg;
+      const fill = g.createRadialGradient(0, 0, r0, 0, 0, r1);
+      if (i % 2) { fill.addColorStop(0, "#232326"); fill.addColorStop(1, "#0d0d0f"); }
+      else { fill.addColorStop(0, "#96202c"); fill.addColorStop(1, "#5f0f18"); }
+      g.fillStyle = fill; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r1, a0, a1); g.closePath(); g.fill();
+    }
+    g.strokeStyle = "#c9a45c"; g.lineWidth = 1.4 * d;
+    for (let i = 0; i < n; i++) { g.beginPath(); g.moveTo(Math.cos(i * seg) * r0, Math.sin(i * seg) * r0); g.lineTo(Math.cos(i * seg) * r1, Math.sin(i * seg) * r1); g.stroke(); }
+    g.strokeStyle = "rgba(201,164,92,.55)"; g.lineWidth = d;
+    g.beginPath(); g.arc(0, 0, R * .3, 0, TAU); g.stroke();
+    g.fillStyle = "#efe6d2"; g.textAlign = "right"; g.textBaseline = "middle";
+    labels.forEach((label, i) => {
+      g.save(); g.rotate((i + .5) * seg);
+      let size = R * .104; const text = label.toUpperCase();
+      const set = () => { g.font = "600 " + size + "px Jost, Futura, sans-serif"; if ("letterSpacing" in g) g.letterSpacing = (size * .1) + "px"; };
+      set(); while (g.measureText(text).width > R * .42 && size > 8) { size -= 1; set(); }
+      g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 3 * d; g.shadowOffsetY = d;
+      g.fillText(text, R * .775, size * .04);
+      g.shadowColor = "transparent";
+      g.fillStyle = "#c9a45c"; g.beginPath(); g.moveTo(R * .245, 0); g.lineTo(R * .262, -R * .012); g.lineTo(R * .279, 0); g.lineTo(R * .262, R * .012); g.closePath(); g.fill();
+      g.fillStyle = "#efe6d2";
+      g.restore();
+    });
+
+    /* Messing und Licht, stehen still, damit die Reflexe nicht mitdrehen */
+    g = top.getContext("2d");
+    g.fillStyle = conic(g, c0, c0, BRASS);
+    g.beginPath(); g.arc(c0, c0, R * .9, 0, TAU); g.arc(c0, c0, R * .815, 0, TAU, true); g.fill();
+    g.strokeStyle = "rgba(40,24,6,.7)"; g.lineWidth = d;
+    for (const r of [.9, .815]) { g.beginPath(); g.arc(c0, c0, R * r, 0, TAU); g.stroke(); }
+    let sh = g.createRadialGradient(c0, c0, R * .7, c0, c0, R * .815);
+    sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.5)");
+    g.fillStyle = sh; g.beginPath(); g.arc(c0, c0, R * .815, 0, TAU); g.fill();
+    sh = g.createRadialGradient(c0 - R * .3, c0 - R * .38, 0, c0 - R * .3, c0 - R * .38, R * .95);
+    sh.addColorStop(0, "rgba(255,255,255,.2)"); sh.addColorStop(.5, "rgba(255,255,255,.03)"); sh.addColorStop(1, "rgba(0,0,0,.22)");
+    g.fillStyle = sh; g.beginPath(); g.arc(c0, c0, R * .815, 0, TAU); g.fill();
+    sh = g.createRadialGradient(c0, c0 + R * .03, R * .18, c0, c0 + R * .03, R * .3);
+    sh.addColorStop(0, "rgba(0,0,0,.6)"); sh.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = sh; g.beginPath(); g.arc(c0, c0, R * .3, 0, TAU); g.fill();
+    g.fillStyle = conic(g, c0, c0, BRASS); g.beginPath(); g.arc(c0, c0, R * .2, 0, TAU); g.fill();
+    g.strokeStyle = "rgba(40,24,6,.75)"; g.lineWidth = d;
+    for (const r of [.2, .15, .075]) { g.beginPath(); g.arc(c0, c0, R * r, 0, TAU); g.stroke(); }
+    sh = g.createRadialGradient(c0 - R * .03, c0 - R * .04, 0, c0, c0, R * .075);
+    sh.addColorStop(0, "#fff7d8"); sh.addColorStop(.5, "#d0aa5f"); sh.addColorStop(1, "#6d4f1c");
+    g.fillStyle = sh; g.beginPath(); g.arc(c0, c0, R * .07, 0, TAU); g.fill();
+  }
+
+  function draw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const ox = cx - S / 2, oy = cy - S / 2, seg = TAU / n;
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 26 * d; ctx.shadowOffsetY = 12 * d;
+    ctx.drawImage(bowl, ox, oy); ctx.restore();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(theta); ctx.drawImage(disc, -S / 2, -S / 2); ctx.restore();
+    if (glow > 0 && glowSeg >= 0) {
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = "rgba(241,213,140," + (glow * .32).toFixed(3) + ")";
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R * .815, theta + glowSeg * seg, theta + (glowSeg + 1) * seg); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    ctx.drawImage(top, ox, oy);
+    /* Stifte auf dem Messingring drehen mit */
+    const pins = n * pinsPer, rp = R * .8575;
+    for (let k = 0; k < pins; k++) {
+      const a = theta + k * TAU / pins, x = cx + Math.cos(a) * rp, y = cy + Math.sin(a) * rp, big = k % pinsPer === 0;
+      const pr = R * (big ? .017 : .011);
+      ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.beginPath(); ctx.arc(x + d, y + 1.6 * d, pr, 0, TAU); ctx.fill();
+      const pg = ctx.createRadialGradient(x - pr * .4, y - pr * .5, 0, x, y, pr);
+      pg.addColorStop(0, "#fffbe6"); pg.addColorStop(.55, "#d9b76c"); pg.addColorStop(1, "#6d4f1c");
+      ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(x, y, pr, 0, TAU); ctx.fill();
+    }
+    /* Zeiger */
+    const py = cy - R * 1.005, len = R * .185, wd = R * .05;
+    ctx.save(); ctx.translate(cx, py); ctx.rotate(phi);
+    ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 6 * d; ctx.shadowOffsetY = 3 * d;
+    const ig = ctx.createLinearGradient(-wd, 0, wd, 0);
+    ig.addColorStop(0, "#bdb39c"); ig.addColorStop(.45, "#fbf6e8"); ig.addColorStop(1, "#a99f88");
+    ctx.fillStyle = ig; ctx.beginPath(); ctx.moveTo(-wd, 0); ctx.quadraticCurveTo(-wd * .7, len * .6, 0, len); ctx.quadraticCurveTo(wd * .7, len * .6, wd, 0); ctx.closePath(); ctx.fill();
+    ctx.shadowColor = "transparent";
+    const cg = ctx.createRadialGradient(-wd * .3, -wd * .4, 0, 0, 0, wd * 1.25);
+    cg.addColorStop(0, "#fff7d8"); cg.addColorStop(.5, "#cda65b"); cg.addColorStop(1, "#5e4316");
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, wd * 1.25, 0, TAU); ctx.fill();
+    ctx.strokeStyle = "rgba(40,24,6,.7)"; ctx.lineWidth = d; ctx.stroke();
+    ctx.restore();
+  }
+
+  function size() {
+    const r = cv.getBoundingClientRect(); if (!r.width) return;
+    d = Math.min(devicePixelRatio || 1, 2.5);
+    cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+    R = cv.width * .47; S = Math.ceil(R * 2 + 4); cx = cv.width / 2; cy = cv.height - R - cv.width * .03 - 10 * d;
+    build(); draw();
+  }
+
+  function frame(t) {
+    const dt = Math.min(.034, (t - lastT) / 1000 || .016); lastT = t;
+    let busy = false;
+    if (spin) {
+      const u = Math.min(1, (t - spin.t0) / spin.T), k = 1 - Math.pow(1 - u, spin.p);
+      const prev = theta; theta = spin.from + spin.delta * k; omega = (theta - prev) / dt;
+      const step = TAU / (n * pinsPer), idx = Math.floor((theta + Math.PI / 2) / step);
+      if (idx !== pinIdx) { pinIdx = idx; dphi -= Math.min(9, 1.2 + omega * .55); audio.tick(Math.min(1, omega / 9)); }
+      if (u >= 1) { const done = spin.done; spin = null; omega = 0; done(); }
+      busy = true;
+    }
+    dphi += (-820 * phi - 30 * dphi) * dt; phi += dphi * dt;
+    if (phi < -.62) { phi = -.62; dphi = Math.max(0, dphi); }
+    if (Math.abs(phi) > .001 || Math.abs(dphi) > .01) busy = true; else { phi = 0; dphi = 0; }
+    if (glowAnim) { const g = (t - glowAnim.t0) / 1000; glow = g < 2.4 ? .55 + .45 * Math.cos(g * 7) * Math.exp(-g * .9) : .55; if (g < 2.4) busy = true; else glowAnim = null; }
+    draw();
+    if (busy) requestAnimationFrame(frame); else running = false;
+  }
+  let glowAnim = null;
+  function kick() { if (!running) { running = true; lastT = performance.now(); requestAnimationFrame(frame); } }
+  const restAngle = (i, f) => -Math.PI / 2 - (i + f) * TAU / n;
+
+  return {
+    setLabels(l) { labels = l; n = l.length; glow = 0; glowSeg = -1; size(); },
+    size,
+    rest(i) { theta = restAngle(i, .5); glowSeg = i; glow = .55; draw(); },
+    spinTo(i, done) {
+      const spots = [[.08, .25], [.41, .59], [.75, .92]][Math.floor(Math.random() * 3)];
+      const f = spots[0] + Math.random() * (spots[1] - spots[0]);
+      const target = restAngle(i, f);
+      const from = theta, turns = reduced ? 1 : 7 + Math.floor(Math.random() * 3);
+      const delta = turns * TAU + ((((target - from) % TAU) + TAU) % TAU);
+      glow = 0; glowSeg = -1; glowAnim = null;
+      pinIdx = Math.floor((theta + Math.PI / 2) / (TAU / (n * pinsPer)));
+      spin = { t0: performance.now(), T: reduced ? 1400 : 8600 + Math.random() * 1200, p: 3.6, from, delta,
+        done() { glowSeg = i; glowAnim = { t0: performance.now() }; kick(); done(); } };
+      kick();
+    },
+    get busy() { return !!spin; }
+  };
+})();
+
+/* --- Ablauf --- */
+let lot = null, others = [];
+function sit(code) {
+  code = (code || "").trim().toLowerCase().replace(/^.*#/, "");
+  const found = code ? openLot(code) : null;
+  if (!found) return false;
+  lot = found; lot.code = code;
+  store.set("wichtel-code", code);
+  others = NAMES.filter(x => x !== lot.giver);
+  $("blank").hidden = true; $("play").hidden = false;
+  $("player").textContent = lot.giver;
+  wheel.setLabels(others);
+  if (store.get("wichtel-gedreht") === code) { wheel.rest(others.indexOf(lot.receiver)); reveal(true); }
+  else $("call").textContent = "Faites vos jeux, " + lot.giver + ".";
+  return true;
+}
+function loadPhoto(name) {
+  const img = $("photo"), base = PHOTO_DIR + name.toLowerCase(), exts = [".jpg", ".jpeg", ".png", ".webp"];
+  let i = 0; img.hidden = true;
+  img.onload = () => { img.hidden = false; };
+  img.onerror = () => { if (++i < exts.length) img.src = base + exts[i]; };
+  img.src = base + exts[0];
+}
+function reveal(instant) {
+  $("play").hidden = true; $("result").hidden = false; $("again").hidden = false;
+  $("name").textContent = lot.receiver; $("mono").textContent = lot.receiver[0];
+  $("photo").alt = "Foto von " + lot.receiver;
+  $("call").textContent = "Der Jeton liegt auf " + lot.receiver + ".";
+  const chip = $("chip"), who = $("who");
+  if (instant) { chip.classList.add("flip"); who.classList.add("on"); loadPhoto(lot.receiver); return; }
+  chip.classList.remove("flip"); who.classList.remove("on"); void chip.offsetWidth;
+  setTimeout(() => { chip.classList.add("flip"); who.classList.add("on"); audio.chime(); try { navigator.vibrate && navigator.vibrate([20, 50, 30]); } catch (e) {} }, 650);
+}
+function go() {
+  if (!lot || wheel.busy) return;
+  audio.wake();
+  $("spin").disabled = true; $("again").hidden = true;
+  $("result").hidden = true; $("play").hidden = false;
+  $("hint").textContent = "Der Zeiger entscheidet.";
+  $("call").textContent = "Rien ne va plus.";
+  loadPhoto(lot.receiver);
+  wheel.spinTo(others.indexOf(lot.receiver), () => {
+    store.set("wichtel-gedreht", lot.code);
+    $("spin").disabled = false;
+    reveal(false);
+  });
+}
+$("spin").addEventListener("click", go);
+$("again").addEventListener("click", go);
+$("wheel").addEventListener("click", () => { if (lot && $("result").hidden) go(); });
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  $("err").textContent = sit($("code").value) ? "" : "Diesen Code gibt es nicht. Kopier ihn noch einmal aus deinem Link, alles hinter dem #.";
+});
+addEventListener("hashchange", () => sit(location.hash.slice(1)));
+let rw = innerWidth;
+addEventListener("resize", () => { if (innerWidth !== rw) { rw = innerWidth; wheel.size(); } });
+
+$("players").textContent = NAMES.length + " Spieler · " + NAMES.length + " Geschenke";
+wheel.setLabels(Array(Math.max(2, NAMES.length - 1)).fill("?"));
+const fromHash = location.hash.slice(1);
+if (!sit(fromHash) && !sit(store.get("wichtel-code")) && fromHash) $("err").textContent = "Der Code im Link passt nicht. Tipp ihn hier noch einmal ein.";
+if (document.fonts && document.fonts.load) Promise.all([document.fonts.load("600 20px Jost"), document.fonts.ready]).then(() => wheel.size());
+</script>
+</body>
+</html>
